@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #FAF8F4;
+  --color-paper-2: #F3EFE6;
+  --color-ink: #171512;
+  --color-muted: #6B665E;
+  --color-line: #E4DFD6;
+  --color-border: #D9D3C8;
+  --color-orange: #FF5F05;
+  --color-navy: #13294B;
+  --color-danger: #A12B12;
+  --color-warn: #9A4A00;
+  --font-sans: "Geist", Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --ease-out-quint: cubic-bezier(.2,.8,.2,1);
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+  body { font-family: var(--font-sans); margin: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-orange); outline-offset: 2px; }
+}
+
+@keyframes bnChar { from { opacity: 0; transform: translateY(.35em); } to { opacity: 1; transform: none; } }
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-28px); } to { opacity: 1; transform: none; } }
+@keyframes toast { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.enter { animation: enter 320ms var(--ease-out-quint) both; }
+.enter-1 { animation-delay: 35ms; } .enter-2 { animation-delay: 70ms; } .enter-3 { animation-delay: 105ms; }
+.enter-4 { animation-delay: 140ms; } .enter-5 { animation-delay: 175ms; } .enter-6 { animation-delay: 210ms; }
+.drop { animation: drop 360ms var(--ease-out-quint) both; animation-delay: 260ms; }
+.toast-in { animation: toast 240ms var(--ease-out-quint) both; }
+
+.btn, .btn-primary, .btn-secondary, .btn-ghost { @apply inline-flex h-11 items-center justify-center rounded-md px-5 text-[15px] font-semibold transition-[transform,background-color,color,border-color] duration-150 active:scale-[.98] disabled:cursor-not-allowed; }
+.btn-primary { @apply bg-orange text-ink hover:bg-[#F25400] disabled:bg-[#E4DFD6] disabled:text-muted; }
+.btn-secondary { @apply border border-ink bg-white text-ink hover:bg-paper-2; }
+.btn-ghost { @apply border border-border bg-white font-medium text-ink hover:border-ink; }
+.link { @apply font-medium underline decoration-1 underline-offset-[3px] hover:decoration-2; }
+.field { @apply h-12 w-full rounded-md border border-border bg-white px-3.5 text-base outline-none transition-[border-color,box-shadow] focus:border-orange focus:shadow-[0_0_0_3px_rgba(255,95,5,.2)]; }
+.label { @apply mb-1.5 block text-[13px] font-medium text-ink; }
+.card-lift { transition: transform 200ms var(--ease-out-quint), box-shadow 200ms; }
+.card-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 30px -12px rgba(23,21,18,.25); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}

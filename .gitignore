@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+dist/
+apps/api/src/generated/
+.vite/
+*.log
+
+# design exports, not part of the app
+prototype.html
+prototype.zip
+prototype/
