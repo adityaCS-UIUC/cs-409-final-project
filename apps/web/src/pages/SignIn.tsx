@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { BRAND, profileDesign } from '@bannerly/banner';
@@ -7,19 +7,42 @@ import { api, apiUrl, ApiError, type User } from '../api';
 import { useSetMe } from '../auth';
 import { Wordmark } from '../components/ui';
 
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.02c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.96H1.27v3.12A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.28 14.26A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.26V6.62H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4.01-3.12Z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4.01 3.12C6.23 6.88 8.88 4.77 12 4.77Z" />
+    </svg>
+  );
+}
+
 export function SignIn() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const setMe = useSetMe();
   const config = useQuery({ queryKey: ['auth-config'], queryFn: () => api<{ googleEnabled: boolean; emailDomain: string }>('/api/auth/config') });
   const domain = config.data?.emailDomain ?? BRAND.emailDomain;
+  const googleConfigured = config.data?.googleEnabled;
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [name, setName] = useState(''), [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(params.get('error'));
   const [busy, setBusy] = useState(false);
-  const next = params.get('next');
+  const rawNext = params.get('next');
+  const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
+  const googleHref = apiUrl(`/api/auth/google${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ''}`);
 
-  const finish = (user: User) => { setMe(user); nav(user.profileComplete ? (next && next.startsWith('/') ? next : '/templates') : '/setup', { replace: true }); };
+  useEffect(() => {
+    const queryErr = params.get('error');
+    if (queryErr) setErr(queryErr);
+  }, [params]);
+
+  const finish = (user: User) => {
+    setMe(user);
+    if (user.profileComplete) return nav(safeNext ?? '/templates', { replace: true });
+    nav(safeNext ? `/setup?next=${encodeURIComponent(safeNext)}` : '/setup', { replace: true });
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,7 +67,20 @@ export function SignIn() {
       <main className="mx-auto grid max-w-[1328px] gap-12 px-4 py-10 sm:px-6 lg:grid-cols-[380px_1fr] lg:px-8 lg:py-20">
         <form onSubmit={submit} className="enter" noValidate>
           <h1 className="text-[34px] leading-[1.05] font-semibold tracking-tight">{mode === 'register' ? `Create your ${BRAND.accountLabel} account` : `Sign in with your ${BRAND.accountLabel} account`}</h1>
-          <a href={apiUrl('/api/auth/google')} className="btn-secondary mt-7 w-full">Continue with Google</a>
+          {googleConfigured === false ? (
+            <>
+              <button type="button" disabled className="btn-secondary mt-7 w-full gap-2.5 opacity-55">
+                <GoogleMark />
+                Continue with Google
+              </button>
+              <p className="mt-2 text-[12px] text-muted">Google sign-in is not configured on this server yet.</p>
+            </>
+          ) : (
+            <a href={googleHref} className="btn-secondary mt-7 w-full gap-2.5">
+              <GoogleMark />
+              Continue with Google
+            </a>
+          )}
           <div className="my-5 flex items-center gap-3 text-[12px] text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
           {mode === 'register' && (
             <label className="label">Name<input className="field mt-1.5 font-normal" value={name} onChange={(e) => setName(e.target.value)} placeholder="First and last name" autoComplete="name" /></label>

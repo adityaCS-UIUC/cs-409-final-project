@@ -2,11 +2,27 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { EXPORT_SIZE_KEYS, EXPORT_SIZES, type ExportSizeKey } from '@bannerly/banner';
 import { BannerView } from '@bannerly/banner/react';
+import { ApiError } from '../api';
 import { Spinner } from '../auth';
 import { fetchPng, fmtBytes, useBanner } from '../hooks';
 import { FlowHeader } from '../components/Shell';
 
-type Phase = { kind: 'idle' } | { kind: 'rendering'; what: 'download' | 'copy' } | { kind: 'done'; what: 'download' | 'copy'; name: string; size: number } | { kind: 'error'; what: 'download' | 'copy'; why: 'clipboard' | 'render' };
+type Phase =
+  | { kind: 'idle' }
+  | { kind: 'rendering'; what: 'download' | 'copy' }
+  | { kind: 'done'; what: 'download' | 'copy'; name: string; size: number }
+  | { kind: 'error'; what: 'download' | 'copy'; why: 'clipboard' | 'render' | 'auth'; message: string };
+
+function exportErrorMessage(err: unknown): { why: 'render' | 'auth'; message: string } {
+  if (err instanceof ApiError) {
+    if (err.status === 401) return { why: 'auth', message: err.message };
+    return { why: 'render', message: err.message };
+  }
+  if (err instanceof TypeError) {
+    return { why: 'render', message: 'Could not reach the server. Check that the API is running and try again.' };
+  }
+  return { why: 'render', message: 'The image could not be rendered. Please try again.' };
+}
 
 export function Export() {
   const { id } = useParams();
@@ -15,7 +31,16 @@ export function Export() {
   const [scale, setScale] = useState<1 | 2>(1);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [tray, setTray] = useState<{ name: string; size: number } | null>(null);
-  if (banner.isError) return <div className="p-10 text-center text-danger">That banner could not be loaded.</div>;
+  if (banner.isError) {
+    const loadMessage = banner.error instanceof ApiError ? banner.error.message : 'That banner could not be loaded.';
+    return (
+      <main className="mx-auto max-w-xl px-6 py-20 text-center">
+        <h1 className="text-2xl font-semibold text-danger">Unable to open export</h1>
+        <p className="mt-2 text-muted">{loadMessage}</p>
+        <Link to="/library" className="btn-secondary mt-6">Back to Library</Link>
+      </main>
+    );
+  }
   if (!banner.data) return <Spinner label="Opening export" />;
   const b = banner.data;
   const dims = EXPORT_SIZES[size];
@@ -29,7 +54,14 @@ export function Export() {
       if (what === 'copy') {
         try {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        } catch { return setPhase({ kind: 'error', what, why: 'clipboard' }); }
+        } catch {
+          return setPhase({
+            kind: 'error',
+            what,
+            why: 'clipboard',
+            message: 'This browser blocked clipboard access for images. Your banner is unchanged. Download the PNG instead.',
+          });
+        }
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
@@ -37,7 +69,10 @@ export function Export() {
         setTray({ name: filename, size: blob.size });
       }
       setPhase({ kind: 'done', what, name: filename, size: blob.size });
-    } catch { setPhase({ kind: 'error', what, why: 'render' }); }
+    } catch (err) {
+      const { why, message } = exportErrorMessage(err);
+      setPhase({ kind: 'error', what, why, message });
+    }
   };
   const busy = phase.kind === 'rendering';
 
@@ -88,10 +123,22 @@ export function Export() {
               </div>
             )}
             {phase.kind === 'error' && (
-              <div>
-                <h2 className="text-[17px] font-semibold text-danger">{phase.why === 'clipboard' ? 'Could not copy to the clipboard' : 'Rendering failed'}</h2>
-                <p className="mt-1 text-[14px] text-ink/80">{phase.why === 'clipboard' ? 'This browser blocked clipboard access for images. Your banner is unchanged. Download the PNG instead.' : 'The image could not be rendered. Your banner is still saved in the Library.'}</p>
-                <button type="button" onClick={() => run(phase.why === 'clipboard' ? 'download' : phase.what)} className="btn-ghost mt-4 h-10">{phase.why === 'clipboard' ? 'Download PNG instead' : 'Try again'}</button>
+              <div role="alert" className="rounded-md border border-danger/25 bg-danger/5 p-4">
+                <h2 className="text-[17px] font-semibold text-danger">
+                  {phase.why === 'clipboard' ? 'Could not copy to the clipboard' : phase.why === 'auth' ? 'Sign in required' : 'Export failed'}
+                </h2>
+                <p className="mt-1 text-[14px] text-ink/85">{phase.message}</p>
+                {phase.why === 'render' && <p className="mt-1.5 text-[13px] text-muted">Your banner is still saved in the Library.</p>}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  {phase.why === 'auth' ? (
+                    <Link to={`/signin?next=${encodeURIComponent(`/banners/${b.id}/export`)}`} className="btn-primary h-10 px-4 text-sm">Sign in</Link>
+                  ) : (
+                    <button type="button" onClick={() => run(phase.why === 'clipboard' ? 'download' : phase.what)} className="btn-ghost h-10">
+                      {phase.why === 'clipboard' ? 'Download PNG instead' : 'Try again'}
+                    </button>
+                  )}
+                  <Link to="/library" className="link text-sm">Go to Library</Link>
+                </div>
               </div>
             )}
           </div>
