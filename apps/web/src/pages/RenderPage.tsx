@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { DesignSchema, type Design } from '@bannerly/banner';
+import { DesignSchema, EXPORT_SIZES, PALETTES, fitBannerRect, isExportSize, type Design } from '@bannerly/banner';
 import { BannerView } from '@bannerly/banner/react';
 
 function decode(param: string | null): Design | null {
@@ -17,18 +17,26 @@ function decode(param: string | null): Design | null {
 export function RenderPage() {
   const [params] = useSearchParams();
   const design = useMemo(() => decode(params.get('d')), [params]);
+  const sizeParam = params.get('size');
+  const size = EXPORT_SIZES[isExportSize(sizeParam) ? sizeParam : 'linkedin'];
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (alive) setReady(true); })));
+    Promise.all([document.fonts?.ready ?? Promise.resolve(), ...Array.from(document.images).map((img) => img.decode())]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (alive) setReady(true); }))).catch(() => { /* Keep data-ready false if the background failed to load. */ });
     return () => { alive = false; };
   }, [design]);
   if (!design) return <p style={{ padding: 20, fontFamily: 'sans-serif' }}>Missing or invalid design.</p>;
+  const rect = fitBannerRect(size.w, size.h);
+  const bg = PALETTES[design.palette]?.bg ?? '#fff';
   return (
     <div style={{ margin: 0, padding: 0, background: '#fff' }}>
       <style>{`html,body{margin:0;background:#fff} *{transition:none!important;animation:none!important}`}</style>
-      <div id="banner" data-ready={ready ? '1' : '0'} style={{ width: 1584, height: 396, overflow: 'hidden' }}>
-        <BannerView design={design} />
+      {/* Non-4:1 targets (X, GitHub, Zoom) center the banner on their real canvas size, padded with its own
+          palette color, instead of stretching or cropping the design. */}
+      <div id="banner" data-ready={ready ? '1' : '0'} style={{ width: size.w, height: size.h, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: bg }}>
+        <div style={{ width: rect.w, height: rect.h }}>
+          <BannerView design={design} />
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { chromium, type Browser } from 'playwright';
-import type { Design } from '@bannerly/banner';
+import { EXPORT_SIZES, type Design, type ExportSizeKey } from '@bannerly/banner';
 import { env } from '../env';
 
 // Screenshots the web app's /render page so the PNG matches the editor exactly
@@ -14,16 +14,17 @@ async function browser() {
   return browserPromise;
 }
 
-export async function renderPng(design: Design, scale: 1 | 2): Promise<Buffer> {
-  const key = JSON.stringify([design, scale]);
+export async function renderPng(design: Design, scale: 1 | 2, size: ExportSizeKey = 'linkedin'): Promise<Buffer> {
+  const key = JSON.stringify([design, scale, size]);
   const hit = cache.get(key);
   if (hit) return hit;
+  const dims = EXPORT_SIZES[size];
   const payload = Buffer.from(JSON.stringify({ design }), 'utf8').toString('base64url');
   const b = await browser();
-  const ctx = await b.newContext({ viewport: { width: 1584, height: 396 }, deviceScaleFactor: scale });
+  const ctx = await b.newContext({ viewport: { width: dims.w, height: dims.h }, deviceScaleFactor: scale });
   try {
     const page = await ctx.newPage();
-    await page.goto(`${env.renderBaseUrl}/render?d=${payload}`, { waitUntil: 'networkidle', timeout: 30_000 });
+    await page.goto(`${env.renderBaseUrl}/render?d=${payload}&size=${size}`, { waitUntil: 'networkidle', timeout: 30_000 });
     await page.waitForSelector('#banner[data-ready="1"]', { timeout: 20_000 });
     const png = await page.locator('#banner').screenshot({ type: 'png' });
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);

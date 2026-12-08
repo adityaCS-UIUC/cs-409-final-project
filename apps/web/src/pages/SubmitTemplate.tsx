@@ -4,8 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ANY_COLLEGE, ART_KEYS, ART_NAMES, COLLEGES, designFor, FONTS, PALETTES, TEMPLATE_STYLES, TEMPLATE_TAGS, type ArtKey, type FontKey, type PaletteKey, type TextPos } from '@bannerly/banner';
 import { BannerView } from '@bannerly/banner/react';
 import { api, ApiError, type Template } from '../api';
+import { validateBackgroundFile } from '../background';
 import { useMe } from '../auth';
 import { AppHeader, Page } from '../components/Shell';
+import { BackgroundCropper } from '../components/BackgroundCropper';
 import { Seg, Switch } from '../components/ui';
 
 const STATUS_LABEL: Record<Template['status'], string> = { PENDING: 'In review', APPROVED: 'Approved', FEATURED: 'Featured', REJECTED: 'Not accepted' };
@@ -14,14 +16,18 @@ export function SubmitTemplate() {
   const user = useMe().data!;
   const qc = useQueryClient();
   const [form, setForm] = useState({ name: '', art: 'quad' as ArtKey, palette: 'auto' as PaletteKey | 'auto', fonts: 'campus' as FontKey, pos: 'right' as TextPos, logo: true, upper: false, college: ANY_COLLEGE, style: 'Minimal' as (typeof TEMPLATE_STYLES)[number], tag: 'Career fair' as (typeof TEMPLATE_TAGS)[number] });
+  const [backgroundId, setBackgroundId] = useState<string | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const uploading = !!pendingFile;
+  const [slots, setSlots] = useState({ headlineLabel: 'Headline', sublineLabel: 'Subline', headlineDefault: '', sublineDefault: '' });
   const [err, setErr] = useState<string | null>(null);
   const mine = useQuery({ queryKey: ['templates', 'mine'], queryFn: () => api<{ templates: Template[] }>('/api/templates/mine').then((r) => r.templates) });
   const submit = useMutation({
-    mutationFn: () => api<{ template: Template }>('/api/templates', { method: 'POST', json: { ...form, palette: form.palette === 'auto' ? null : form.palette } }),
+    mutationFn: () => api<{ template: Template }>('/api/templates', { method: 'POST', json: { ...form, ...slots, backgroundId, palette: form.palette === 'auto' ? null : form.palette } }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['templates', 'mine'] }); setForm({ ...form, name: '' }); setErr(null); },
     onError: (e) => setErr(e instanceof ApiError ? e.message : 'Could not submit.'),
   });
-  const asTemplate = { art: form.art, palette: form.palette === 'auto' ? null : form.palette, fonts: form.fonts, pos: form.pos, logo: form.logo, upper: form.upper };
+  const asTemplate = { ...slots, backgroundId, art: form.art, palette: form.palette === 'auto' ? null : form.palette, fonts: form.fonts, pos: form.pos, logo: form.logo, upper: form.upper };
   const preview = designFor(asTemplate, user.profile);
   const onSubmit = (e: FormEvent) => { e.preventDefault(); if (form.name.trim().length < 2) return setErr('Give the template a name.'); submit.mutate(); };
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm({ ...form, [k]: v });
@@ -36,9 +42,39 @@ export function SubmitTemplate() {
         <form onSubmit={onSubmit} className="enter enter-2 mt-8 grid gap-10 lg:grid-cols-[400px_1fr]" noValidate>
           <div className="space-y-5">
             <label className="label">Template name<input className="field mt-1.5 font-normal" value={form.name} maxLength={40} onChange={(e) => set('name', e.target.value)} placeholder="Illini Robotics 2027" /></label>
-            <div><span className="label">Art style</span>
+            <div>
+              <span className="label">Background image</span>
+              <input id="background-upload" type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => {
+                const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+                try { validateBackgroundFile(file); setErr(null); setPendingFile(file); }
+                catch (error) { setErr(error instanceof Error ? error.message : 'Could not use that image.'); }
+              }} />
+              {!backgroundId && !pendingFile && (
+                <>
+                  <label htmlFor="background-upload" className="btn-secondary mt-1.5 inline-flex h-10 cursor-pointer px-4 text-sm">Choose image…</label>
+                  <p className="mt-2 text-[13px] text-muted">PNG, JPEG, or WebP, up to 10 MB. You’ll reposition and zoom it to fit before it’s saved. Backgrounds are public; upload artwork you have permission to share.</p>
+                </>
+              )}
+              {pendingFile && <BackgroundCropper file={pendingFile} onDone={(id) => { setBackgroundId(id); setPendingFile(null); }} onCancel={() => setPendingFile(null)} />}
+              {backgroundId && !pendingFile && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <span className="text-[13px] text-ink">Background image set.</span>
+                  <label htmlFor="background-upload" className="link cursor-pointer text-sm">Change image</label>
+                  <button type="button" className="link text-sm" onClick={() => setBackgroundId(null)}>Use built-in art instead</button>
+                </div>
+              )}
+            </div>
+            <fieldset className="space-y-3 rounded-md border border-line p-4">
+              <legend className="px-1 text-sm font-semibold">Text slots</legend>
+              <p className="text-[13px] text-muted">Name the two editable slots. Leave default text empty to use each student's name and academic details.</p>
+              <label className="label">Headline slot label<input className="field mt-1.5" maxLength={30} value={slots.headlineLabel} onChange={(e) => setSlots({ ...slots, headlineLabel: e.target.value })} /></label>
+              <label className="label">Headline default<input className="field mt-1.5" maxLength={40} placeholder="Student's name" value={slots.headlineDefault} onChange={(e) => setSlots({ ...slots, headlineDefault: e.target.value })} /></label>
+              <label className="label">Subline slot label<input className="field mt-1.5" maxLength={30} value={slots.sublineLabel} onChange={(e) => setSlots({ ...slots, sublineLabel: e.target.value })} /></label>
+              <label className="label">Subline default<input className="field mt-1.5" maxLength={64} placeholder="Major · Class year" value={slots.sublineDefault} onChange={(e) => setSlots({ ...slots, sublineDefault: e.target.value })} /></label>
+            </fieldset>
+            <div><span className="label">Built-in art style{backgroundId ? ' (used when no upload is selected)' : ''}</span>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
-                {ART_KEYS.map((a) => <button key={a} type="button" aria-pressed={form.art === a} onClick={() => set('art', a)} className="overflow-hidden rounded-sm" style={{ outline: form.art === a ? '2px solid #171512' : '1px solid rgba(23,21,18,.12)', outlineOffset: 1 }} title={ART_NAMES[a]}><BannerView design={{ ...preview, art: a }} /></button>)}
+                {ART_KEYS.map((a) => <button key={a} type="button" aria-pressed={form.art === a} onClick={() => set('art', a)} className="overflow-hidden rounded-sm" style={{ outline: form.art === a ? '2px solid #171512' : '1px solid rgba(23,21,18,.12)', outlineOffset: 1 }} title={ART_NAMES[a]}><BannerView design={{ ...preview, backgroundId: undefined, art: a }} /></button>)}
               </div>
             </div>
             <div><span className="label">Palette</span>
@@ -58,7 +94,7 @@ export function SubmitTemplate() {
               <label className="label">Tag<select className="field mt-1.5 h-11 font-normal" value={form.tag} onChange={(e) => set('tag', e.target.value as typeof form.tag)}>{TEMPLATE_TAGS.map((s) => <option key={s}>{s}</option>)}</select></label>
             </div>
             {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
-            <button type="submit" disabled={submit.isPending} className="btn-primary">{submit.isPending ? 'Submitting…' : 'Submit for review'}</button>
+            <button type="submit" disabled={submit.isPending || uploading} className="btn-primary">{submit.isPending ? 'Submitting…' : 'Submit for review'}</button>
             {submit.isSuccess && <p className="text-[14px] text-ink">Thanks. It is in the review queue; you will see it below with its status.</p>}
           </div>
           <div>

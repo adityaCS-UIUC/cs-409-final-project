@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { DesignSchema, designFor, type Design } from '@bannerly/banner';
+import { DesignSchema, designFor, isExportSize, type Design, type ExportSizeKey } from '@bannerly/banner';
 import { prisma } from '../db';
 import { env } from '../env';
 import { requireAuth } from '../auth/middleware';
@@ -27,6 +27,7 @@ bannersRouter.post('/', async (req, res) => {
   const [b] = await prisma.$transaction([
     prisma.banner.create({ data: { userId: req.user!.id, templateId: t.id, design, versions: { create: { n: 1, design } } }, include: bannerInclude }),
     prisma.template.update({ where: { id: t.id }, data: { useCount: { increment: 1 } } }),
+    prisma.templateUse.create({ data: { templateId: t.id } }),
   ]);
   res.status(201).json({ banner: bannerPublic(b) });
 });
@@ -39,6 +40,8 @@ bannersRouter.patch('/:id', async (req, res) => {
   if (!body) return;
   const b = await ownedBanner(req, req.params.id);
   if (sameDesign(b.design, body.design)) return res.json({ banner: bannerPublic(b), changed: false });
+  if (body.design.backgroundId !== (b.design as Design).backgroundId) return res.status(400).json({ error: 'The background is defined by the template.' });
+  if (body.design.qr && !body.design.qrUrl) return res.status(400).json({ error: 'Add a profile or portfolio link before enabling the QR code.' });
   const updated = await saveDesign(b.id, body.design);
   res.json({ banner: bannerPublic(updated), changed: true });
 });
@@ -73,13 +76,21 @@ bannersRouter.post('/:id/share', async (req, res) => {
   res.json({ banner: bannerPublic(updated), url: `${env.WEB_URL}/b/${code}` });
 });
 
+bannersRouter.delete('/:id/share', async (req, res) => {
+  const b = await ownedBanner(req, req.params.id);
+  const updated = await prisma.banner.update({ where: { id: b.id }, data: { shareCode: null, shareAccess: 'VIEW' }, include: bannerInclude });
+  res.json({ banner: bannerPublic(updated) });
+});
+
 bannersRouter.get('/:id/render.png', async (req, res) => {
   const b = await ownedBanner(req, req.params.id);
   const scale = req.query.scale === '2' ? 2 : 1;
-  const png = await renderPng(b.design as Design, scale);
+  const sizeParam = req.query.size as string | undefined;
+  const size: ExportSizeKey = isExportSize(sizeParam) ? sizeParam : 'linkedin';
+  const png = await renderPng(b.design as Design, scale, size);
   const slug = (b.design as Design).headline.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'banner';
   res.setHeader('Content-Type', 'image/png');
-  res.setHeader('Content-Disposition', `inline; filename="bannerly-${slug}-${b.template.slug}${scale === 2 ? '@2x' : ''}.png"`);
+  res.setHeader('Content-Disposition', `inline; filename="bannerly-${slug}-${b.template.slug}${size !== 'linkedin' ? `-${size}` : ''}${scale === 2 ? '@2x' : ''}.png"`);
   res.setHeader('Cache-Control', 'private, max-age=60');
   res.send(png);
 });
