@@ -18,6 +18,8 @@ export function Setup() {
   const [params] = useSearchParams();
   const editing = params.get('edit') === '1' && !!me.data?.profileComplete;
   const viaGoogle = params.get('via') === 'google';
+  const rawNext = params.get('next');
+  const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
   const [name, setName] = useState(''), [college, setCollege] = useState(''), [major, setMajor] = useState(''), [year, setYear] = useState<number | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
   const [typed, setTyped] = useState(false);
@@ -46,7 +48,7 @@ export function Setup() {
       const r = await api<{ user: User; updatedBanners: number }>('/api/me', { method: 'PATCH', json: { name: name.trim(), college, major: major.trim(), gradYear: year } });
       setMe(r.user);
       if (editing) toast(r.updatedBanners ? `${r.updatedBanners} saved banner${r.updatedBanners === 1 ? '' : 's'} updated with your new details` : 'Details updated');
-      nav(editing ? '/templates' : '/templates');
+      nav(!editing && safeNext ? safeNext : '/templates');
     } catch (ex) { setErr(ex instanceof ApiError ? ex.message : 'Could not save. Try again.'); }
     finally { setBusy(false); }
   };

@@ -9,9 +9,9 @@ const Env = z.object({
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
   WEB_URL: z.url().default('http://localhost:5173'),
   API_URL: z.url().default('http://localhost:4000'),
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
-  ALLOWED_EMAIL_DOMAIN: z.string().default(BRAND.emailDomain),
+  GOOGLE_CLIENT_ID: z.string().trim().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
+  ALLOWED_EMAIL_DOMAIN: z.string().trim().transform((s) => s.replace(/^@+/, '').toLowerCase()).default(BRAND.emailDomain),
   ADMIN_EMAILS: z.string().default(''),
   RENDER_BASE_URL: z.union([z.url(), z.literal('')]).optional(),
 });
