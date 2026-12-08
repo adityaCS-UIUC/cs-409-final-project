@@ -1,3 +1,4 @@
+import { BRAND } from './brand';
 import { z } from 'zod';
 
 export const BANNER_W = 1584;
@@ -7,14 +8,7 @@ export const BANNER_H = 396;
 export const PALETTE_KEYS = ['navy', 'orange', 'paper', 'industrial', 'prairie', 'berry'] as const;
 export type PaletteKey = (typeof PALETTE_KEYS)[number];
 export interface Palette { name: string; bg: string; fg: string; accent: string; soft: string }
-export const PALETTES: Record<PaletteKey, Palette> = {
-  navy: { name: 'Navy', bg: '#13294B', fg: '#FFFFFF', accent: '#FF5F05', soft: '#1E3877' },
-  orange: { name: 'Orange', bg: '#FF5F05', fg: '#13294B', accent: '#13294B', soft: '#E65200' },
-  paper: { name: 'Paper', bg: '#F3EFE6', fg: '#13294B', accent: '#FF5F05', soft: '#E3DBCB' },
-  industrial: { name: 'Industrial', bg: '#1D58A7', fg: '#FFFFFF', accent: '#FCB316', soft: '#174A8E' },
-  prairie: { name: 'Prairie', bg: '#0B3B2A', fg: '#F3EFE6', accent: '#FCB316', soft: '#11503A' },
-  berry: { name: 'Berry', bg: '#5C0E41', fg: '#FFFFFF', accent: '#F5821E', soft: '#741852' },
-};
+export const PALETTES: Record<PaletteKey, Palette> = BRAND.palettes;
 
 // ---------- font pairings ----------
 export const FONT_KEYS = ['campus', 'editorial', 'technical', 'poster'] as const;
@@ -34,14 +28,7 @@ export const GOOGLE_FONTS_HREF =
 
 // ---------- colleges ----------
 export interface College { name: string; short: string; key: string; pal: PaletteKey }
-export const COLLEGES: College[] = [
-  { name: 'Grainger College of Engineering', short: 'Grainger Engineering', key: 'Grainger', pal: 'navy' },
-  { name: 'Gies College of Business', short: 'Gies Business', key: 'Gies', pal: 'industrial' },
-  { name: 'College of LAS', short: 'Liberal Arts & Sciences', key: 'LAS', pal: 'berry' },
-  { name: 'College of ACES', short: 'ACES', key: 'ACES', pal: 'prairie' },
-  { name: 'College of Fine and Applied Arts', short: 'Fine & Applied Arts', key: 'FAA', pal: 'paper' },
-  { name: 'College of Media', short: 'Media', key: 'Media', pal: 'orange' },
-];
+export const COLLEGES: College[] = BRAND.colleges as College[];
 export const collegeByName = (name?: string | null) => COLLEGES.find((c) => c.name === name);
 export const collegeByKey = (key?: string | null) => COLLEGES.find((c) => c.key === key);
 export const ANY_COLLEGE = 'Any college';
@@ -82,8 +69,15 @@ export const TEMPLATE_SEEDS: TemplateSeed[] = [
 // ---------- profile + design ----------
 export interface Profile { name: string; college: string | null; major: string | null; gradYear: number | null }
 export const sublineFor = (p: Profile) => [p.major, p.gradYear ? `Class of ${p.gradYear}` : ''].filter(Boolean).join(' · ');
-export const logoTextFor = (p: Pick<Profile, 'college'>) => collegeByName(p.college)?.short ?? 'Urbana-Champaign';
+export const logoTextFor = (p: Pick<Profile, 'college'>) => collegeByName(p.college)?.short ?? BRAND.wordmarkFallback;
 export const profileComplete = (p: Profile) => !!(p.name?.trim() && p.college && p.major?.trim() && p.gradYear);
+
+export const ProfileUrlSchema = z.string().trim().max(106, 'Use a link of at most 106 bytes.').refine((value) => {
+  if (!value) return true;
+  if (!/^https?:\/\//i.test(value) || /\s/.test(value)) return false;
+  try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password && new TextEncoder().encode(value).length <= 106; }
+  catch { return false; }
+}, 'Enter a complete http or https link (up to 106 bytes).');
 
 export const DesignSchema = z.object({
   art: z.enum(ART_KEYS),
@@ -94,6 +88,8 @@ export const DesignSchema = z.object({
   pos: z.enum(TEXT_POSITIONS),
   logo: z.boolean(),
   qr: z.boolean(),
+  qrUrl: ProfileUrlSchema.optional(),
+  backgroundId: z.string().regex(/^c[a-z0-9]{20,30}$/).optional(),
   upper: z.boolean().optional(),
   headlineSize: z.number().int().min(40).max(120).optional(),
   logoText: z.string().max(40).optional(),
@@ -101,14 +97,16 @@ export const DesignSchema = z.object({
 export type Design = z.infer<typeof DesignSchema>;
 
 export interface TemplateLike {
+  backgroundId?: string | null; headlineDefault?: string | null; sublineDefault?: string | null;
   art: string; palette?: string | null; fonts: string; pos: string; logo: boolean; upper: boolean; headlineSize?: number | null;
 }
 export function designFor(t: TemplateLike, p: Profile): Design {
   const c = collegeByName(p.college);
   return {
     art: t.art as ArtKey,
-    headline: p.name ?? '',
-    subline: sublineFor(p),
+    headline: t.headlineDefault || p.name || '',
+    subline: t.sublineDefault || sublineFor(p),
+    backgroundId: t.backgroundId ?? undefined,
     palette: (t.palette as PaletteKey | null | undefined) ?? c?.pal ?? 'navy',
     fonts: t.fonts as FontKey,
     pos: t.pos as TextPos,

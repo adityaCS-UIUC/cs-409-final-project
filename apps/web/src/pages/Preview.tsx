@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { canvasMeasure, overlapCheck } from '@bannerly/banner';
+import { BRAND, canvasMeasure, overlapCheck } from '@bannerly/banner';
 import { useFontsReady } from '@bannerly/banner/react';
 import { api, initials, type Banner } from '../api';
 import { Spinner, useMe } from '../auth';
@@ -28,7 +28,7 @@ export function Preview() {
   const b = banner.data, user = me.data, wNow = mobile ? wM : wD;
   const fixPos = async () => {
     const r = await api<{ banner: Banner }>(`/api/banners/${b.id}`, { method: 'PATCH', json: { design: { ...d, pos: 'right' } } });
-    setBanner(r.banner); toast('Text moved right. Undo is available in the editor.');
+    setBanner(r.banner); toast('Text moved right. Earlier versions are in your Library.');
   };
   return (
     <div className="min-h-screen">
@@ -53,7 +53,7 @@ export function Preview() {
           </div>
         )}
         <div className="mt-5">
-          <LinkedInCard design={d} name={user.name} headline={`${user.profile.major ?? 'Student'} student at the University of Illinois Urbana-Champaign`} initials={initials(user.name)} mobile={mobile} dark={dark} warn={!!wNow} animate />
+          <LinkedInCard design={d} name={user.name} headline={`${user.profile.major ?? 'Student'} student at ${BRAND.schoolName}`} initials={initials(user.name)} mobile={mobile} dark={dark} warn={!!wNow} animate />
         </div>
         <p className="mt-3 text-[13px] text-muted">Simulated profile card. The photo circle sits where LinkedIn places it.</p>
       </main>

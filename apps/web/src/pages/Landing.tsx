@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { collegeByName, DEMO_PROFILES, profileDesign, type PaletteKey } from '@bannerly/banner';
+import { BRAND, collegeByName, DEMO_PROFILES, profileDesign, type PaletteKey } from '@bannerly/banner';
 import { BannerView } from '@bannerly/banner/react';
 import { useMe } from '../auth';
 import { initials } from '../api';
@@ -61,7 +61,7 @@ export function Landing() {
           <p className="enter enter-2 mt-6 max-w-[38ch] text-[17px] leading-relaxed text-ink/80">Enter your name, college, major and class year once. Every template arrives filled in, checked against your profile photo, ready to download.</p>
           <div className="enter enter-3 mt-8 flex flex-wrap items-center gap-4">
             <Link to={cta} className="btn-primary h-12 px-7 text-base">Make mine</Link>
-            <span className="text-[13px] text-muted">For University of Illinois students. Sign in with @illinois.edu.</span>
+            <span className="text-[13px] text-muted">For {BRAND.schoolName} students. Sign in with @{BRAND.emailDomain}.</span>
           </div>
         </section>
         <section className="mt-16 border-t border-line pt-5">
@@ -74,7 +74,7 @@ export function Landing() {
             <BannerView design={design} live />
           </div>
           <div className="relative mt-6 transition-opacity duration-300" style={{ opacity: d.card ? 1 : 0 }}>
-            {d.card && <LinkedInCard design={design} name={d.name} headline={`${d.major} student at the University of Illinois Urbana-Champaign`} initials={initials(d.name)} mobile={false} dark={false} animate />}
+            {d.card && <LinkedInCard design={design} name={d.name} headline={`${d.major} student at ${BRAND.schoolName}`} initials={initials(d.name)} mobile={false} dark={false} animate />}
           </div>
         </section>
         <section className="mt-20 grid gap-8 border-t border-line pt-10 sm:grid-cols-3">

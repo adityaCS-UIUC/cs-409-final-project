@@ -17,7 +17,11 @@ templatesRouter.get('/', async (req, res) => {
   if (q.style && q.style !== 'All') where.style = q.style;
   if (q.tag && q.tag !== 'All') where.tag = q.tag;
   const rows = await prisma.template.findMany({ where, orderBy: [{ status: 'desc' }, { useCount: 'desc' }] });
-  res.json({ templates: rows.map(templatePublic), total: await prisma.template.count({ where: { status: { in: [...LIVE] } } }) });
+  const uses = await prisma.templateUse.groupBy({ by: ['templateId'], where: { createdAt: { gte: new Date(Date.now() - 7 * 86400_000) } }, _count: { _all: true } });
+  const weekly = new Map(uses.map((u) => [u.templateId, u._count._all]));
+  const templates = rows.map((t) => ({ ...templatePublic(t), weeklyUses: weekly.get(t.id) ?? 0 }));
+  const trendingIds = [...templates].sort((a, b) => b.weeklyUses - a.weeklyUses || b.useCount - a.useCount).filter((t) => t.weeklyUses > 0).slice(0, 3).map((t) => t.id);
+  res.json({ templates, trendingIds, total: await prisma.template.count({ where: { status: { in: [...LIVE] } } }) });
 });
 
 templatesRouter.get('/mine', requireAuth, async (req, res) => {
@@ -33,6 +37,11 @@ templatesRouter.get('/:id', async (req, res) => {
 
 const SubmitSchema = z.object({
   name: z.string().trim().min(2).max(40),
+  backgroundId: z.string().regex(/^c[a-z0-9]{20,30}$/).nullable().optional(),
+  headlineLabel: z.string().trim().min(1).max(30).default('Headline'),
+  sublineLabel: z.string().trim().min(1).max(30).default('Subline'),
+  headlineDefault: z.string().trim().max(40).nullable().optional(),
+  sublineDefault: z.string().trim().max(64).nullable().optional(),
   art: z.enum(ART_KEYS),
   palette: z.enum(PALETTE_KEYS).nullable().optional(),
   fonts: z.enum(FONT_KEYS),
@@ -47,6 +56,10 @@ const SubmitSchema = z.object({
 templatesRouter.post('/', requireAuth, async (req, res) => {
   const body = parseOr400(SubmitSchema, req.body, res);
   if (!body) return;
+  if (body.backgroundId) {
+    const asset = await prisma.asset.findUnique({ where: { id: body.backgroundId } });
+    if (!asset || asset.userId !== req.user!.id) return res.status(400).json({ error: 'Upload your own background before submitting.' });
+  }
   const base = body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'template';
   const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
   const t = await prisma.template.create({ data: { ...body, palette: body.palette ?? null, slug, status: 'PENDING', submittedById: req.user!.id } });

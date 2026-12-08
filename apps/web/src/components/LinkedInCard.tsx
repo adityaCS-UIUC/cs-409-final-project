@@ -1,4 +1,4 @@
-import type { Design } from '@bannerly/banner';
+import { BRAND, type Design } from '@bannerly/banner';
 import { BannerView } from '@bannerly/banner/react';
 
 // Mock LinkedIn profile card with the photo where LinkedIn puts it
@@ -21,7 +21,7 @@ export function LinkedInCard({ design, name, headline, initials, mobile, dark, w
         <div style={{ padding: `${padT} 3cqw 3cqw`, color: ink }}>
           <div style={{ fontSize: 'max(18px, 3cqw)', fontWeight: 600, letterSpacing: '-.01em' }}>{name || 'Your name'}</div>
           <div style={{ fontSize: 'max(14px, 2cqw)', marginTop: 4, lineHeight: 1.4 }}>{headline}</div>
-          <div style={{ fontSize: 'max(12px, 1.8cqw)', marginTop: 6, color: sub }}>Champaign, Illinois · 214 connections</div>
+          <div style={{ fontSize: 'max(12px, 1.8cqw)', marginTop: 6, color: sub }}>{BRAND.location} · 214 connections</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 14, borderTop: `1px solid ${line}`, paddingTop: 14 }}>
             <span style={{ background: dark ? '#F1EFEA' : '#171512', color: dark ? '#171512' : '#FAF8F4', borderRadius: 999, padding: '6px 14px', fontSize: 'max(12px, 1.8cqw)', fontWeight: 600 }}>Open to</span>
             <span style={{ border: `1px solid ${ink}`, borderRadius: 999, padding: '6px 14px', fontSize: 'max(12px, 1.8cqw)', fontWeight: 600 }}>Add profile section</span>

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { sublineFor, type Design } from '@bannerly/banner';
+import { logoTextFor, sublineFor, type Design } from '@bannerly/banner';
 import { prisma } from '../db';
 import { requireAuth } from '../auth/middleware';
 import { bannerInclude, bannerPublic } from '../lib/banners';
@@ -32,7 +32,12 @@ shareRouter.post('/:code/remix', requireAuth, async (req, res) => {
   if (!b) return res.status(404).json({ error: 'Not found' });
   if (b.shareAccess !== 'REMIX') return res.status(403).json({ error: 'The owner shared this banner as view-only.' });
   const p = profileOf(req.user!);
-  const design = { ...(b.design as Design), headline: p.name, subline: sublineFor(p) };
-  const copy = await prisma.banner.create({ data: { userId: req.user!.id, templateId: b.templateId, design, versions: { create: { n: 1, design } } }, include: bannerInclude });
+  const design = { ...(b.design as Design), headline: b.template.headlineDefault || p.name, subline: b.template.sublineDefault || sublineFor(p), logoText: logoTextFor(p), qr: false, qrUrl: undefined };
+  delete design.qrUrl;
+  const [copy] = await prisma.$transaction([
+    prisma.banner.create({ data: { userId: req.user!.id, templateId: b.templateId, design, versions: { create: { n: 1, design } } }, include: bannerInclude }),
+    prisma.template.update({ where: { id: b.templateId }, data: { useCount: { increment: 1 } } }),
+    prisma.templateUse.create({ data: { templateId: b.templateId } }),
+  ]);
   res.status(201).json({ banner: bannerPublic(copy) });
 });

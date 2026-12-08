@@ -22,7 +22,7 @@ function TemplateCard({ t, rank, profile, disabled, onOpen }: { t: Template; ran
       <BannerView design={designFor(t, profile)} className="rounded-md outline outline-1 outline-ink/8" />
       <div className="mt-2.5 flex items-baseline justify-between gap-3">
         <span className="flex items-baseline gap-2 text-[15px] font-medium">{rank && <span className="text-[26px] leading-none font-semibold">{rank}</span>}{t.name}{t.status === 'FEATURED' && !rank && <span className="rounded-sm bg-paper-2 px-1.5 py-0.5 text-[11px] font-medium text-muted">Featured</span>}</span>
-        <span className="text-[13px] text-muted">{t.useCount.toLocaleString('en-US')} uses</span>
+        <span className="text-[13px] text-muted">{rank ? `${t.weeklyUses} this week` : `${t.useCount.toLocaleString('en-US')} uses`}</span>
       </div>
       {!rank && <div className="mt-0.5 text-[13px] text-muted">{t.style} · {t.college} · {t.tag}</div>}
     </button>
@@ -38,7 +38,7 @@ export function Gallery() {
   const anyFilter = f.College !== 'All' || f.Style !== 'All' || f.Tag !== 'All';
   const q = useQuery({
     queryKey: ['templates', f],
-    queryFn: () => api<{ templates: Template[]; total: number }>(`/api/templates?college=${encodeURIComponent(f.College)}&style=${encodeURIComponent(f.Style)}&tag=${encodeURIComponent(f.Tag)}`),
+    queryFn: () => api<{ templates: Template[]; total: number; trendingIds: string[] }>(`/api/templates?college=${encodeURIComponent(f.College)}&style=${encodeURIComponent(f.Style)}&tag=${encodeURIComponent(f.Tag)}`),
     placeholderData: (prev) => prev,
   });
   const open = useMutation({
@@ -48,8 +48,8 @@ export function Gallery() {
   });
   const first = user.name.trim().split(/\s+/)[0] ?? '';
   const list = q.data?.templates ?? [];
-  const trending = !anyFilter ? list.slice(0, 3) : [];
-  const cards = anyFilter ? list : list.slice(3);
+  const trending = !anyFilter ? (q.data?.trendingIds ?? []).flatMap((id) => list.find((t) => t.id === id) ?? []) : [];
+  const cards = list.filter((t) => !trending.some((trend) => trend.id === t.id));
 
   return (
     <div className="min-h-screen">

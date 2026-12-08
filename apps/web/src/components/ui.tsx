@@ -1,3 +1,4 @@
+import { BRAND } from '@bannerly/banner';
 import type { ReactNode } from 'react';
 
 export function Seg<T extends string>({ value, options, onChange, className = '', ariaLabel }: { value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void; className?: string; ariaLabel?: string }) {
@@ -23,7 +24,7 @@ export function Switch({ on, label, onToggle }: { on: boolean; label: string; on
 }
 
 export function Wordmark({ className = '' }: { className?: string }) {
-  return <span className={`inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight ${className}`}><span className="inline-block h-1.5 w-6 bg-ink" />Bannerly</span>;
+  return <span className={`inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight ${className}`}><span className="inline-block h-1.5 w-6 bg-ink" />{BRAND.appName}</span>;
 }
 
 export function EmptyState({ title, body, children }: { title: string; body: string; children?: ReactNode }) {

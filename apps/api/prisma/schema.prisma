@@ -53,6 +53,11 @@ model Template {
   logo          Boolean        @default(false)
   upper         Boolean        @default(false)
   headlineSize  Int?
+  backgroundId  String?
+  headlineLabel String         @default("Headline")
+  sublineLabel  String         @default("Subline")
+  headlineDefault String?
+  sublineDefault String?
   status        TemplateStatus @default(APPROVED)
   useCount      Int            @default(0)
   submittedById String?
@@ -88,4 +93,19 @@ model BannerVersion {
   createdAt DateTime @default(now())
 
   @@unique([bannerId, n])
+}
+
+model Asset {
+  id        String   @id @default(cuid())
+  userId    String
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+model TemplateUse {
+  id         String   @id @default(cuid())
+  templateId String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt, templateId])
 }
