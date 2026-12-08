@@ -1,7 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { COLLEGES, sublineFor } from '@bannerly/banner';
+import { BRAND, COLLEGES, sublineFor } from '@bannerly/banner';
 import { prisma, type User } from '../db';
 import { env } from '../env';
 import { parseOr400 } from '../lib/http';
@@ -86,7 +86,7 @@ meRouter.patch('/', requireAuth, async (req, res) => {
     if (oldProfile.college !== body.college) { changed = true; }
     if (!changed) continue;
     const c = COLLEGES.find((x) => x.name === body.college);
-    d.logoText = c ? c.short : 'Urbana-Champaign';
+    d.logoText = c ? c.short : BRAND.wordmarkFallback;
     await saveDesign(b.id, d);
     updated++;
   }

@@ -2,11 +2,9 @@
 FROM mcr.microsoft.com/playwright:v1.65.1-noble
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
-COPY packages/banner/package.json packages/banner/
-COPY apps/api/package.json apps/api/
-RUN npm ci --workspace apps/api --include-workspace-root
 COPY packages/banner packages/banner
 COPY apps/api apps/api
+RUN npm ci --workspace apps/api --include-workspace-root
 RUN npm run db:generate -w apps/api
 ENV NODE_ENV=production PORT=4000
 EXPOSE 4000

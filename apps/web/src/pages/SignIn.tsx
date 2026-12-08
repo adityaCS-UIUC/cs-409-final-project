@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { profileDesign } from '@bannerly/banner';
+import { BRAND, profileDesign } from '@bannerly/banner';
 import { BannerView } from '@bannerly/banner/react';
 import { api, apiUrl, ApiError, type User } from '../api';
 import { useSetMe } from '../auth';
@@ -12,7 +12,7 @@ export function SignIn() {
   const [params] = useSearchParams();
   const setMe = useSetMe();
   const config = useQuery({ queryKey: ['auth-config'], queryFn: () => api<{ googleEnabled: boolean; emailDomain: string }>('/api/auth/config') });
-  const domain = config.data?.emailDomain ?? 'illinois.edu';
+  const domain = config.data?.emailDomain ?? BRAND.emailDomain;
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [name, setName] = useState(''), [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(params.get('error'));
@@ -25,7 +25,7 @@ export function SignIn() {
     e.preventDefault();
     setErr(null);
     const em = email.trim().toLowerCase();
-    if (!em) return setErr('Enter your Illinois email address.');
+    if (!em) return setErr('Enter your school email address.');
     if (!new RegExp(`^[a-z0-9._-]+@${domain.replace('.', '\\.')}$`, 'i').test(em)) return setErr(`That is not an @${domain} address. Use your NetID email, for example netid@${domain}.`);
     if (!password) return setErr('Enter your password.');
     if (mode === 'register' && !name.trim()) return setErr('Enter your name.');
@@ -43,13 +43,13 @@ export function SignIn() {
       <header className="mx-auto flex h-16 max-w-[1328px] items-center px-4 sm:px-6 lg:px-8"><Link to="/"><Wordmark /></Link></header>
       <main className="mx-auto grid max-w-[1328px] gap-12 px-4 py-10 sm:px-6 lg:grid-cols-[380px_1fr] lg:px-8 lg:py-20">
         <form onSubmit={submit} className="enter" noValidate>
-          <h1 className="text-[34px] leading-[1.05] font-semibold tracking-tight">{mode === 'register' ? 'Create your Illinois account' : 'Sign in with your Illinois account'}</h1>
+          <h1 className="text-[34px] leading-[1.05] font-semibold tracking-tight">{mode === 'register' ? `Create your ${BRAND.accountLabel} account` : `Sign in with your ${BRAND.accountLabel} account`}</h1>
           <a href={apiUrl('/api/auth/google')} className="btn-secondary mt-7 w-full">Continue with Google</a>
           <div className="my-5 flex items-center gap-3 text-[12px] text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
           {mode === 'register' && (
             <label className="label">Name<input className="field mt-1.5 font-normal" value={name} onChange={(e) => setName(e.target.value)} placeholder="First and last name" autoComplete="name" /></label>
           )}
-          <label className="label mt-4">Illinois email
+          <label className="label mt-4">{BRAND.accountLabel} email
             <input className={`field mt-1.5 font-normal ${err ? 'border-danger' : ''}`} type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(null); }} placeholder={`netid@${domain}`} autoComplete="email" />
           </label>
           <label className="label mt-4">Password

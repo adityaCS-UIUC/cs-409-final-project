@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { BRAND } from '@bannerly/banner';
 import { z } from 'zod';
 
 const Env = z.object({
@@ -10,7 +11,7 @@ const Env = z.object({
   API_URL: z.url().default('http://localhost:4000'),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
-  ALLOWED_EMAIL_DOMAIN: z.string().default('illinois.edu'),
+  ALLOWED_EMAIL_DOMAIN: z.string().default(BRAND.emailDomain),
   ADMIN_EMAILS: z.string().default(''),
   RENDER_BASE_URL: z.union([z.url(), z.literal('')]).optional(),
 });

@@ -1,0 +1,96 @@
+{
+  "appName": "Bannerly",
+  "schoolName": "University of Illinois Urbana-Champaign",
+  "schoolShort": "Illinois",
+  "accountLabel": "Illinois",
+  "emailDomain": "illinois.edu",
+  "wordmark": "ILLINOIS",
+  "wordmarkFallback": "Urbana-Champaign",
+  "location": "Champaign, Illinois",
+  "ui": {
+    "accent": "#FF5F05",
+    "navy": "#13294B"
+  },
+  "palettes": {
+    "navy": {
+      "name": "Navy",
+      "bg": "#13294B",
+      "fg": "#FFFFFF",
+      "accent": "#FF5F05",
+      "soft": "#1E3877"
+    },
+    "orange": {
+      "name": "Orange",
+      "bg": "#FF5F05",
+      "fg": "#13294B",
+      "accent": "#13294B",
+      "soft": "#E65200"
+    },
+    "paper": {
+      "name": "Paper",
+      "bg": "#F3EFE6",
+      "fg": "#13294B",
+      "accent": "#FF5F05",
+      "soft": "#E3DBCB"
+    },
+    "industrial": {
+      "name": "Industrial",
+      "bg": "#1D58A7",
+      "fg": "#FFFFFF",
+      "accent": "#FCB316",
+      "soft": "#174A8E"
+    },
+    "prairie": {
+      "name": "Prairie",
+      "bg": "#0B3B2A",
+      "fg": "#F3EFE6",
+      "accent": "#FCB316",
+      "soft": "#11503A"
+    },
+    "berry": {
+      "name": "Berry",
+      "bg": "#5C0E41",
+      "fg": "#FFFFFF",
+      "accent": "#F5821E",
+      "soft": "#741852"
+    }
+  },
+  "colleges": [
+    {
+      "name": "Grainger College of Engineering",
+      "short": "Grainger Engineering",
+      "key": "Grainger",
+      "pal": "navy"
+    },
+    {
+      "name": "Gies College of Business",
+      "short": "Gies Business",
+      "key": "Gies",
+      "pal": "industrial"
+    },
+    {
+      "name": "College of LAS",
+      "short": "Liberal Arts & Sciences",
+      "key": "LAS",
+      "pal": "berry"
+    },
+    {
+      "name": "College of ACES",
+      "short": "ACES",
+      "key": "ACES",
+      "pal": "prairie"
+    },
+    {
+      "name": "College of Fine and Applied Arts",
+      "short": "Fine & Applied Arts",
+      "key": "FAA",
+      "pal": "paper"
+    },
+    {
+      "name": "College of Media",
+      "short": "Media",
+      "key": "Media",
+      "pal": "orange"
+    }
+  ]
+}
