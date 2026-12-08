@@ -7,24 +7,26 @@ import { Wordmark } from './ui';
 export function AppHeader({ user }: { user: User }) {
   const nav = useNavigate();
   const qc = useQueryClient();
-  const tab = ({ isActive }: { isActive: boolean }) => `inline-flex h-16 items-center px-1 text-[15px] transition-colors ${isActive ? 'font-semibold text-ink shadow-[inset_0_-2px_0_#171512]' : 'text-muted hover:text-ink'}`;
+  const tab = ({ isActive }: { isActive: boolean }) => `inline-flex h-12 items-center px-1 text-[15px] transition-colors sm:h-16 ${isActive ? 'font-semibold text-ink shadow-[inset_0_-2px_0_#171512]' : 'text-muted hover:text-ink'}`;
   const signOut = async () => { await api('/api/auth/logout', { method: 'POST' }); qc.setQueryData(['me'], null); qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' }); nav('/'); };
   return (
     <header className="border-b border-line bg-paper">
-      <div className="mx-auto flex h-16 max-w-[1328px] items-center gap-6 px-4 sm:px-6 lg:px-8">
-        <Link to="/templates" className="shrink-0"><Wordmark /></Link>
-        <nav className="flex gap-5">
+      {/* Wraps to two rows below sm: wordmark + account controls on top, nav links on their own row,
+          instead of overflowing past the right edge on a phone. */}
+      <div className="mx-auto flex max-w-[1328px] flex-wrap items-center gap-x-6 gap-y-2.5 px-4 py-2.5 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0 lg:px-8">
+        <Link to="/templates" className="order-1 shrink-0"><Wordmark /></Link>
+        <div className="order-2 ml-auto flex shrink-0 items-center gap-4 sm:order-3">
+          <Link to="/setup?edit=1" className="flex items-center gap-2.5 text-[15px] font-medium hover:underline">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E4DFD6] text-[11px] font-semibold">{initials(user.name)}</span>
+            <span className="hidden sm:inline">Edit my details</span>
+          </Link>
+          <button type="button" onClick={signOut} className="shrink-0 text-sm text-muted hover:text-ink">Sign out</button>
+        </div>
+        <nav className="order-3 flex w-full gap-5 border-t border-line pt-2.5 sm:order-2 sm:w-auto sm:border-0 sm:pt-0">
           <NavLink to="/templates" className={tab}>Templates</NavLink>
           <NavLink to="/library" className={tab}>Library</NavLink>
           {user.role === 'ADMIN' && <NavLink to="/admin" className={tab}>Moderate</NavLink>}
         </nav>
-        <div className="ml-auto flex items-center gap-4">
-          <Link to="/setup?edit=1" className="flex items-center gap-2.5 text-[15px] font-medium hover:underline">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E4DFD6] text-[11px] font-semibold">{initials(user.name)}</span>
-            <span className="hidden sm:inline">Edit my details</span>
-          </Link>
-          <button type="button" onClick={signOut} className="text-sm text-muted hover:text-ink">Sign out</button>
-        </div>
       </div>
     </header>
   );

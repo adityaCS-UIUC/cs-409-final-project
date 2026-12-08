@@ -24,9 +24,10 @@ export function Library() {
   const restore = useMutation({ mutationFn: ({ id, n }: { id: string; n: number }) => api<{ banner: Banner; version: number }>(`/api/banners/${id}/versions/${n}/restore`, { method: 'POST' }), onSuccess: (r, v) => { refresh(); qc.setQueryData(['banner', r.banner.id], r.banner); toast(`Restored version ${v.n} as version ${r.version}`); } });
   const shareMut = useMutation({ mutationFn: ({ id, access }: { id: string; access: 'view' | 'remix' }) => api<{ banner: Banner; url: string }>(`/api/banners/${id}/share`, { method: 'POST', json: { access } }), onSuccess: (r) => { setShare(r.banner); refresh(); } });
 
+  const revoke = useMutation({ mutationFn: (id: string) => api(`/api/banners/${id}/share`, { method: 'DELETE' }), onSuccess: () => { setShare(null); refresh(); toast('Sharing turned off. The old link no longer works.'); }, onError: () => toast('Could not turn off sharing. Try again.') });
   const openShare = (b: Banner) => { setCopied(false); if (b.shareCode) setShare(b); else shareMut.mutate({ id: b.id, access: 'view' }); };
   const shareUrl = share?.shareCode ? `${window.location.origin}/b/${share.shareCode}${share.shareAccess === 'REMIX' ? '?remix=1' : ''}` : '';
-  const copyLink = async () => { try { await navigator.clipboard.writeText(shareUrl); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const copyLink = async () => { try { await navigator.clipboard.writeText(shareUrl); } catch { toast('Could not copy. Select and copy the link manually.'); return; } setCopied(true); setTimeout(() => setCopied(false), 2000); };
   const list = q.data ?? [];
 
   return (
@@ -43,7 +44,8 @@ export function Library() {
         )}
         <div className="mt-8 grid gap-x-8 gap-y-10 lg:grid-cols-2">
           {list.map((b, i) => {
-            const cur = b.versions.length, open = !!histOpen[b.id];
+            // The current version number (n) isn't the row count: old versions are pruned, so n can run ahead of it.
+            const cur = b.versions.at(-1)?.n ?? 0, open = !!histOpen[b.id];
             return (
               <article key={b.id} className={`enter enter-${Math.min(i, 6)}`}>
                 <button type="button" onClick={() => nav(`/banners/${b.id}/edit`)} className="card-lift block w-full rounded-md text-left" aria-label={`Edit ${b.templateName}`}><BannerView design={b.design} className="rounded-md" /></button>
@@ -54,7 +56,7 @@ export function Library() {
                     <Link to={`/banners/${b.id}/edit`} className="hover:underline">Edit</Link>
                     <button type="button" onClick={() => dup.mutate(b.id)} className="hover:underline">Duplicate</button>
                     <button type="button" onClick={() => openShare(b)} className="hover:underline">Share</button>
-                    <button type="button" onClick={() => setHistOpen({ ...histOpen, [b.id]: !open })} className="hover:underline">{open ? 'Hide history' : `History (${cur})`}</button>
+                    <button type="button" onClick={() => setHistOpen({ ...histOpen, [b.id]: !open })} className="hover:underline">{open ? 'Hide history' : `History (${b.versions.length})`}</button>
                     <button type="button" onClick={() => { if (window.confirm('Delete this banner and its history?')) del.mutate(b.id); }} className="text-muted hover:text-danger hover:underline">Delete</button>
                   </span>
                 </div>
@@ -89,6 +91,7 @@ export function Library() {
             <div className="mt-4 flex items-center gap-3 text-[14px] text-muted">People with the link can
               <Seg value={share.shareAccess === 'REMIX' ? 'remix' : 'view'} options={[{ value: 'view', label: 'View' }, { value: 'remix', label: 'Remix' }]} onChange={(access) => shareMut.mutate({ id: share.id, access })} />
             </div>
+            <button type="button" disabled={revoke.isPending} onClick={() => revoke.mutate(share.id)} className="link mt-4 text-sm text-danger">Turn off sharing</button>
           </div>
         </div>
       )}
